@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101722">
+<title>GOLD HUNTER AI — v0.2</title>
+<style>
+:root{color-scheme:dark;--bg:#0b111a;--panel:#141e2b;--line:#263548;--text:#eef4fb;--muted:#9aabc0;--gold:#f4c65e;--green:#42d39a;--red:#ff7272;--blue:#72aaff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101b2a,#080d14 65%);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,sans-serif;color:var(--text);padding:18px;line-height:1.55}
+main{max-width:760px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}.brand{font-size:22px;font-weight:800;letter-spacing:.5px}.brand span{color:var(--gold)}.ver{font-size:12px;color:var(--muted);border:1px solid var(--line);padding:5px 9px;border-radius:20px}
+.card{background:rgba(20,30,43,.96);border:1px solid var(--line);border-radius:17px;padding:16px;margin:13px 0;box-shadow:0 10px 30px #0003}
+h1{font-size:24px;margin:4px 0 5px}h2{font-size:17px;margin:0 0 12px}.sub,.hint{color:var(--muted);font-size:13px}.warning{border-right:3px solid var(--gold);padding:10px 12px;background:#f4c65e12;border-radius:9px;font-size:13px;color:#f7dfaa;margin-top:12px}
+label{display:block;font-size:13px;color:#c7d4e4;margin:11px 0 5px}input,select,button{font:inherit}input[type=file],input[type=number],select{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:#0c1420;color:var(--text)}button{border:0;border-radius:11px;padding:12px 15px;background:var(--gold);color:#1a1b1c;font-weight:800;width:100%;margin-top:12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{background:#0c1420;border:1px solid var(--line);padding:11px;border-radius:12px}.metric small{display:block;color:var(--muted);font-size:12px}.metric strong{font-size:19px}.pill{display:inline-block;padding:5px 10px;border-radius:30px;font-weight:700;font-size:13px;background:#253247}.up{color:var(--green)}.down{color:var(--red)}.neutral{color:var(--gold)}
+#chartImage{max-width:100%;max-height:280px;display:none;margin:12px auto 0;border-radius:10px}
+.result{font-size:18px;font-weight:800;margin:8px 0}.bar{height:7px;background:#263548;border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--blue);width:0}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
+@media(max-width:420px){body{padding:12px}.grid{gap:7px}.metric{padding:9px}.metric strong{font-size:16px}}
+</style>
+</head>
+<body><main>
+<div class="top"><div class="brand">GOLD <span>HUNTER</span> AI</div><div class="ver">نسخة 0.2 • تجريبية</div></div>
+<section class="card">
+<h1>محلل الذهب XAUUSD</h1>
+<div class="sub">أداة مساعدة لتحليل بيانات الشموع — لا تنفّذ صفقات ولا تتصل بحساب MT5.</div>
+<div class="warning">تنبيه: النتائج تعليمية واحتمالية وليست توصية مالية أو إشارة شراء/بيع. ابدأ دائماً بحساب تجريبي.</div>
+</section>
+<section class="card">
+<h2>1) صورة من منصة MT5 (للعرض فقط)</h2>
+<label for="shot">اختر لقطة شاشة للرسم البياني</label><input id="shot" type="file" accept="image/*">
+<img id="chartImage" alt="معاينة لقطة الشاشة">
+<p class="hint">في هذه النسخة لا نستخرج المؤشرات تلقائياً من الصورة؛ التحليل الحسابي يعتمد على ملف CSV أدناه أو القيم اليدوية.</p>
+</section>
+<section class="card">
+<h2>2) بيانات الشموع CSV</h2>
+<label for="csv">ارفع ملف CSV يحتوي أعمدة Open, High, Low, Close</label><input id="csv" type="file" accept=".csv,text/csv">
+<p class="hint">يفضّل أن يحتوي على 200 شمعة أو أكثر. تُقرأ آخر الشموع بالترتيب الموجود في الملف.</p>
+<div id="csvStatus" class="hint">لم يتم تحميل ملف بعد.</div>
+<button id="analyze">حلّل البيانات</button>
+</section>
+<section class="card">
+<h2>3) إدخال يدوي عند عدم توفر CSV</h2>
+<div class="grid">
+<div><label>السعر الحالي</label><input id="price" type="number" step="any" placeholder="مثال: 2350.50"></div>
+<div><label>EMA 50</label><input id="ema50" type="number" step="any" placeholder="قيمة EMA50"></div>
+<div><label>EMA 200</label><input id="ema200" type="number" step="any" placeholder="قيمة EMA200"></div>
+<div><label>RSI 14</label><input id="rsi" type="number" min="0" max="100" step="any" placeholder="من 0 إلى 100"></div>
+<div><label>MACD</label><input id="macd" type="number" step="any" placeholder="قيمة MACD"></div>
+<div><label>ATR 14</label><input id="atr" type="number" step="any" placeholder="قيمة ATR"></div>
+</div><button id="manual">حلّل القيم اليدوية</button>
+</section>
+<section class="card" id="out">
+<h2>نتيجة التحليل</h2><div class="hint">ارفع CSV أو أدخل القيم اليدوية ثم اضغط تحليل.</div>
+</section>
+<footer>GOLD HUNTER AI • تعليم ومحاكاة فقط • لا توجد أوامر تداول آلية</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);let rows=[];
+$('shot').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f);$('chartImage').src=u;$('chartImage').style.display='block'});
+function parseCSV(text){const lines=text.trim().split(/\r?\n/).filter(Boolean);if(lines.length<3)throw Error('الملف لا يحتوي على شموع كافية.');const sep=lines[0].includes(';')?';':',';const head=lines[0].split(sep).map(x=>x.trim().toLowerCase());const ix=n=>head.findIndex(x=>x===n||x.includes(n));let oi=ix('open'),hi=ix('high'),li=ix('low'),ci=ix('close');if([oi,hi,li,ci].some(x=>x<0))throw Error('لم أجد أعمدة Open, High, Low, Close.');return lines.slice(1).map(l=>l.split(sep).map(x=>Number(x.trim()))).filter(a=>[a[oi],a[hi],a[li],a[ci]].every(Number.isFinite)).map(a=>({open:a[oi],high:a[hi],low:a[li],close:a[ci]}))}
+function ema(vals,p){let k=2/(p+1),v=vals[0];for(let i=1;i<vals.length;i++)v=vals[i]*k+v*(1-k);return v}
+function rsi(vals,p=14){if(vals.length<=p)return null;let g=0,l=0;for(let i=vals.length-p;i<vals.length;i++){let d=vals[i]-vals[i-1];if(d>0)g+=d;else l-=d}return l===0?100:100-100/(1+g/p/(l/p))}
+function atr(data,p=14){if(data.length<=p)return null;let s=0;for(let i=data.length-p;i<data.length;i++){let prev=data[i-1].close;s+=Math.max(data[i].high-data[i].low,Math.abs(data[i].high-prev),Math.abs(data[i].low-prev))}return s/p}
+function macd(vals){return ema(vals,12)-ema(vals,26)}
+function render(d,source){let score=0,notes=[];if(d.price>d.e50){score++;notes.push('السعر أعلى EMA50');}else{score--;notes.push('السعر أسفل EMA50');}if(d.e50>d.e200){score++;notes.push('EMA50 أعلى EMA200');}else{score--;notes.push('EMA50 أسفل EMA200');}if(d.rsi!==null){if(d.rsi>50&&d.rsi<70){score++;notes.push('RSI يدعم الزخم الصاعد دون تشبع واضح');}else if(d.rsi<50&&d.rsi>30){score--;notes.push('RSI يميل للضعف');}else if(d.rsi>=70)notes.push('RSI في منطقة تشبع شرائي محتملة');else if(d.rsi<=30)notes.push('RSI في منطقة تشبع بيعي محتملة');}if(d.macd!==null){if(d.macd>0)score++;else score--;}let bias=score>=2?'ميل صاعد':score<=-2?'ميل هابط':'تذبذب / انتظار',cl=score>=2?'up':score<=-2?'down':'neutral';$('out').innerHTML=`<h2>نتيجة التحليل</h2><div class="result ${cl}">${bias}</div><div class="hint">مصدر البيانات: ${source}. توافق المؤشرات: ${score>0?'+':''}${score} من 4</div><div class="bar"><i style="width:${Math.min(100,Math.abs(score)*25)}%"></i></div><div class="grid" style="margin-top:12px"><div class="metric"><small>السعر</small><strong>${fmt(d.price)}</strong></div><div class="metric"><small>EMA 50</small><strong>${fmt(d.e50)}</strong></div><div class="metric"><small>EMA 200</small><strong>${fmt(d.e200)}</strong></div><div class="metric"><small>RSI 14</small><strong>${fmt(d.rsi)}</strong></div><div class="metric"><small>MACD</small><strong>${fmt(d.macd)}</strong></div><div class="metric"><small>ATR 14</small><strong>${fmt(d.atr)}</strong></div></div><h2 style="margin-top:16px">ملاحظات</h2><ul>${notes.map(n=>'<li>'+n+'</li>').join('')}</ul><div class="warning">هذه قراءة مؤشرات مبسطة وليست أمراً بالدخول. لا توجد هنا إدارة مخاطر أو تحقق من الأخبار أو السبريد أو بنية السوق.</div>`}
+function fmt(x){return x===null||x===undefined||!Number.isFinite(x)?'—':Number(x).toFixed(3)}
+$('csv').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{rows=parseCSV(await f.text());$('csvStatus').textContent=`تم تحميل ${rows.length} شمعة.`}catch(err){$('csvStatus').textContent=err.message;rows=[]}});
+$('analyze').onclick=()=>{try{if(rows.length<30)throw Error('ارفع CSV يحتوي على 30 شمعة على الأقل؛ ويفضل 200 لحساب EMA200 بشكل أفضل.');let c=rows.map(x=>x.close),last=rows[rows.length-1];render({price:last.close,e50:ema(c,50),e200:ema(c,200),rsi:rsi(c),macd:macd(c),atr:atr(rows)},'CSV')}catch(e){$('csvStatus').textContent=e.message}};
+$('manual').onclick=()=>{let v=id=>{let x=$(id).value;return x===''?null:Number(x)};let d={price:v('price'),e50:v('ema50'),e200:v('ema200'),rsi:v('rsi'),macd:v('macd'),atr:v('atr')};if(Object.values(d).some(x=>x===null)||Object.values(d).some(x=>!Number.isFinite(x))){$('out').innerHTML='<h2>نتيجة التحليل</h2><p class="hint">أدخل جميع القيم الست أولاً.</p>';return}render(d,'الإدخال اليدوي')};
+</script></body></html>
