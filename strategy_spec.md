@@ -1,102 +1,61 @@
 
 # GOLD HUNTER AI
-## Strategy Specification - Version 0.1
+## XAUUSD Trading Strategy Specification v2.0
 
-### 1. Project Identity
-Name: GOLD HUNTER AI
-Market: XAUUSD
-Platform: MetaTrader 5
-Trading Style: Scalping
-Target Trade Duration: 5-15 minutes
-Mode: Automated
-Initial Environment: Demo Only
+### 1. Mission
+Build an intelligent XAUUSD analysis engine
+that identifies market trends and trading opportunities.
 
-### 2. Timeframes
-- M15: Main market trend.
-- M5: Entry confirmation.
-- M1: Optional execution refinement.
+### 2. Indicators
+- EMA 50
+- EMA 200
+- RSI 14
+- MACD (12, 26, 9)
+- ATR 14
 
-### 3. Market Analysis
-The system will evaluate:
+### 3. Timeframes
+- H1: Main trend
+- M15: Trading opportunity
+- M5: Entry confirmation
 
-- EMA 50 and EMA 200.
-- Market structure.
-- Higher highs and lower lows.
-- Liquidity sweeps.
-- BOS and CHoCH.
-- RSI 14.
-- ATR volatility.
+### 4. Trading Decisions
+BUY:
+- Price above EMA 50 and EMA 200.
+- EMA 50 above EMA 200.
+- MACD above signal.
+- RSI between 50 and 70.
 
-### 4. BUY Conditions
-A potential BUY setup requires:
+SELL:
+- Price below EMA 50 and EMA 200.
+- EMA 50 below EMA 200.
+- MACD below signal.
+- RSI between 30 and 50.
 
-1. Bullish market structure on M15.
-2. Price above EMA 200 on M15.
-3. A confirmed liquidity sweep below a recent M5 low.
-4. Bullish structure confirmation on M5.
-5. Acceptable spread and volatility.
-6. Valid stop loss and take profit.
+WAIT:
+- Conflicting or insufficient signals.
 
-### 5. SELL Conditions
-A potential SELL setup requires:
+### 5. Risk Management
+- Initial risk target: 0.25% per trade.
+- Initial daily loss limit: 1%.
+- Stop loss based on ATR.
+- Target risk/reward ratio: 1:2.
+- No automatic live trading during development.
 
-1. Bearish market structure on M15.
-2. Price below EMA 200 on M15.
-3. A confirmed liquidity sweep above a recent M5 high.
-4. Bearish structure confirmation on M5.
-5. Acceptable spread and volatility.
-6. Valid stop loss and take profit.
+### 6. Testing
+- Use historical XAUUSD data.
+- Include spread and slippage in future tests.
+- Avoid look-ahead bias.
+- Evaluate drawdown and profit factor.
+- Test on demo before any live deployment.
 
-### 6. Risk Management
-Initial demo parameters:
+### 7. Future MT5 Integration
+- Develop an MQL5 Expert Advisor.
+- Connect signals to MT5.
+- Calculate position size safely.
+- Add news and volatility filters.
+- Add emergency stop controls.
 
-- Risk per trade: 0.25%.
-- Maximum daily loss: 1%.
-- Maximum trades per day: 3.
-- No Martingale.
-- No uncontrolled position averaging.
-- Every trade must have a stop loss.
-- Emergency stop mechanism required.
-
-### 7. Trade Management
-- Target holding time: 5-15 minutes.
-- Initial reward-to-risk target: 1.5:1.
-- Avoid entering after an extended price move.
-- Close positions according to predefined exit rules.
-- Never force a trade when conditions are incomplete.
-
-### 8. No Trade Conditions
-The robot must not trade when:
-
-- Market data is missing or invalid.
-- Spread exceeds the configured limit.
-- Daily loss limit is reached.
-- Market conditions are unclear.
-- Stop loss cannot be calculated safely.
-- Trading execution is unavailable.
-
-### 9. AI Responsibilities
-AI will evaluate market conditions and classify opportunities.
-
-Possible outputs:
-- BUY
-- SELL
-- NO TRADE
-
-AI cannot override risk management rules.
-
-### 10. Testing Requirements
-- Historical backtesting.
-- Realistic spread and commission.
-- Slippage testing.
-- Demo forward testing.
-- Performance reporting.
-- Drawdown analysis.
-
-### 11. Safety
-Real money trading is disabled by default.
-
-No live trading until the strategy passes predefined testing criteria.
-
-Version: 0.1
-Status: Experimental
+### 8. Current Status
+Prototype analysis engine and preliminary backtest.
+Not connected to MT5.
+Not approved for live trading.
