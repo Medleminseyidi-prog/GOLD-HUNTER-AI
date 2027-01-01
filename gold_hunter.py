@@ -1,117 +1,140 @@
 
-"""
-GOLD HUNTER AI
-Version 0.1
-Demo / Analysis Only
-Market: XAUUSD
-"""
+import pandas as pd
+import numpy as np
 
-from dataclasses import dataclass
+# GOLD HUNTER AI - XAUUSD
+# Analysis Engine v2.0
 
+RISK_PERCENT = 0.25
+RISK_REWARD = 2.0
 
-@dataclass
-class Candle:
-    open: float
-    high: float
-    low: float
-    close: float
+def calculate_rsi(series, period=14):
+    delta = series.diff()
+    gain = delta.clip(lower=0)
+    loss = -delta.clip(upper=0)
 
+    avg_gain = gain.ewm(
+        alpha=1/period, adjust=False
+    ).mean()
 
-def ema(values, period):
-    if len(values) < period:
-        return None
+    avg_loss = loss.ewm(
+        alpha=1/period, adjust=False
+    ).mean()
 
-    result = sum(values[:period]) / period
-    multiplier = 2 / (period + 1)
+    rs = avg_gain / avg_loss.replace(0, np.nan)
+    return 100 - (100 / (1 + rs))
 
-    for price in values[period:]:
-        result = (price * multiplier) + (
-            result * (1 - multiplier)
-        )
+def analyze_data(df):
+    df.columns = [c.strip().lower() for c in df.columns]
 
-    return result
+    required = ["open", "high", "low", "close"]
+    if not all(c in df.columns for c in required):
+        raise ValueError("CSV must contain OHLC columns")
 
+    df = df.copy()
 
-def rsi(values, period=14):
-    if len(values) <= period:
-        return None
+    for col in required:
+        df[col] = pd.to_numeric(df[col], errors="coerce")
 
-    changes = [
-        values[i] - values[i - 1]
-        for i in range(1, len(values))
-    ]
+    df = df.dropna(subset=required)
 
-    gains = [max(change, 0) for change in changes]
-    losses = [max(-change, 0) for change in changes]
+    if len(df) < 200:
+        raise ValueError("Need at least 200 candles")
 
-    avg_gain = sum(gains[:period]) / period
-    avg_loss = sum(losses[:period]) / period
+    df["ema50"] = df["close"].ewm(span=50).mean()
+    df["ema200"] = df["close"].ewm(span=200).mean()
 
-    for i in range(period, len(gains)):
-        avg_gain = (
-            avg_gain * (period - 1) + gains[i]
-        ) / period
+    df["rsi"] = calculate_rsi(df["close"])
 
-        avg_loss = (
-            avg_loss * (period - 1) + losses[i]
-        ) / period
+    fast = df["close"].ewm(span=12).mean()
+    slow = df["close"].ewm(span=26).mean()
+    df["macd"] = fast - slow
+    df["signal"] = df["macd"].ewm(span=9).mean()
 
-    if avg_loss == 0:
-        return 100.0
+    previous_close = df["close"].shift(1)
 
-    return 100 - (100 / (1 + avg_gain / avg_loss))
+    tr = pd.concat([
+        df["high"] - df["low"],
+        (df["high"] - previous_close).abs(),
+        (df["low"] - previous_close).abs()
+    ], axis=1).max(axis=1)
 
+    df["atr"] = tr.rolling(14).mean()
 
-def analyze_market(m15, m5):
-    if len(m15) < 200 or len(m5) < 50:
-        return "NO TRADE: Insufficient data"
-
-    closes_15 = [c.close for c in m15]
-    closes_5 = [c.close for c in m5]
-
-    trend_fast = ema(closes_15, 50)
-    trend_slow = ema(closes_15, 200)
-    entry_ema = ema(closes_5, 50)
-    momentum = rsi(closes_5, 14)
-
-    if None in (trend_fast, trend_slow,
-                entry_ema, momentum):
-        return "NO TRADE: Indicators unavailable"
-
-    last_price = closes_5[-1]
+    last = df.iloc[-1]
 
     bullish = (
-        trend_fast > trend_slow
-        and last_price > entry_ema
-        and 50 < momentum < 70
+        last["close"] > last["ema50"] >
+        last["ema200"] and
+        last["macd"] > last["signal"] and
+        50 < last["rsi"] < 70
     )
 
     bearish = (
-        trend_fast < trend_slow
-        and last_price < entry_ema
-        and 30 < momentum < 50
+        last["close"] < last["ema50"] <
+        last["ema200"] and
+        last["macd"] < last["signal"] and
+        30 < last["rsi"] < 50
     )
 
+    price = float(last["close"])
+    atr = float(last["atr"])
+
+    if not np.isfinite(atr) or atr <= 0:
+        raise ValueError("ATR data unavailable")
+
     if bullish:
-        return "BUY SETUP: Await confirmation"
+        decision = "BUY"
+        stop_loss = price - 1.5 * atr
+        take_profit = price + 3 * atr
 
-    if bearish:
-        return "SELL SETUP: Await confirmation"
+    elif bearish:
+        decision = "SELL"
+        stop_loss = price + 1.5 * atr
+        take_profit = price - 3 * atr
 
-    return "NO TRADE"
+    else:
+        decision = "WAIT"
+        stop_loss = None
+        take_profit = None
 
+    return {
+        "symbol": "XAUUSD",
+        "decision": decision,
+        "price": round(price, 3),
+        "trend": (
+            "BULLISH" if price > last["ema200"]
+            else "BEARISH"
+        ),
+        "ema50": round(float(last["ema50"]), 3),
+        "ema200": round(float(last["ema200"]), 3),
+        "rsi": round(float(last["rsi"]), 2),
+        "macd": round(float(last["macd"]), 5),
+        "atr": round(atr, 3),
+        "stop_loss": (
+            round(stop_loss, 3)
+            if stop_loss is not None else None
+        ),
+        "take_profit": (
+            round(take_profit, 3)
+            if take_profit is not None else None
+        ),
+        "risk_percent": RISK_PERCENT,
+        "risk_reward": RISK_REWARD
+    }
 
-def main():
-    print("=" * 35)
-    print("       GOLD HUNTER AI")
-    print("=" * 35)
-    print("Version: 0.1")
-    print("Market: XAUUSD")
-    print("Mode: Analysis Only")
-    print("Live Trading: DISABLED")
-    print("=" * 35)
-    print("Waiting for market data...")
-
+def load_data(filename):
+    return pd.read_csv(filename)
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    if len(sys.argv) != 2:
+        print("Usage: python gold_hunter.py XAUUSD.csv")
+        sys.exit(1)
+
+    data = load_data(sys.argv[1])
+    result = analyze_data(data)
+
+    for key, value in result.items():
+        print(f"{key}: {value}")
